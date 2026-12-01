@@ -14,7 +14,7 @@ const severityFilter = process.env.SEVERITY
 // https://github.com/aquasecurity/trivy/issues/3764#issuecomment-1457869338
 const currentKernel = execSync("uname -r | cut -d'-' -f1,2").toString().trim()
 console.log('detected kernel version', currentKernel)
-await fs.writeFile('/tmp/ignore_old_kernels.rego', (await fs.readFile(import.meta.dirname + '/ignore_old_kernels.rego', 'utf-8')).replace('{{current_kernel}}', currentKernel))
+await fs.writeFile('/tmp/ignore_old_kernels.rego', (await fs.readFile(path.join(import.meta.dirname, 'ignore_old_kernels.rego'), 'utf-8')).replace('{{current_kernel}}', currentKernel))
 
 export type Severity = 'Critical' | 'High' | 'Medium' | 'Low' | 'Unknown'
 
