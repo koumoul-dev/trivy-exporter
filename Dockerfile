@@ -1,22 +1,8 @@
 ##########################
-FROM node:24.13.0-alpine3.23 AS base
+FROM node:24.22.3-alpine3.24 AS base
 
 WORKDIR /webapp
 ENV NODE_ENV=production
-
-##########################
-FROM base AS trivy-installer
-
-ARG TRIVY_VERSION=0.68.2
-
-RUN apk update && apk add --no-cache ca-certificates git rpm && update-ca-certificates
-
-RUN apk add --no-cache bash curl tar && \
-    cd /root; \
-    curl -sSL https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz -o trivy.tar.gz; \
-    tar -xvf trivy.tar.gz; \
-    mv trivy /usr/local/bin/trivy; \
-    rm -rf *;
 
 ##########################
 FROM base AS package-strip
@@ -39,8 +25,12 @@ RUN npm ci --omit=dev --omit=optional --no-audit --no-fund && npx clean-modules 
 ######################################
 FROM base AS main
 
+# pick up alpine fixes released after the base image, and drop npm/corepack (unused at runtime, they carry their own CVEs)
+RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+
 COPY --from=installer /webapp/node_modules node_modules
-COPY --from=trivy-installer /usr/local/bin/trivy /usr/local/bin/trivy
+# Trivy is always pinned by image digest, never by tag nor by an unverified download
+COPY --from=ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb /usr/local/bin/trivy /usr/local/bin/trivy
 ADD /src src
 ADD /index.ts index.ts
 ADD package.json README.md LICENSE BUILD.json* ./
